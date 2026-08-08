@@ -1,0 +1,29 @@
+!DOCTYPE html
+html lang=ru
+head
+    meta charset=UTF-8
+    meta name=viewport content=width=device-width, initial-scale=1.0
+
+    titleМой кликерtitle
+
+    link rel=stylesheet href=cssstyle.css
+head
+
+body
+
+    h1МОЙ КЛИКЕРh1
+
+    div id=coins0div
+
+    button id=clickButton
+        КЛИК
+    button
+
+    script src=jsgame.jsscript
+    script src=jsshop.jsscript
+    script src=jscharacter.jsscript
+    script src=jsleaders.jsscript
+    script src=jsmain.jsscript
+
+body
+html
