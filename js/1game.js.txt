@@ -1,0 +1,40 @@
+let coins = 0;
+
+let clickPower = 1;
+
+
+const coinsElement =
+    document.getElementById("coins");
+
+const clickPowerElement =
+    document.getElementById("clickPower");
+
+const clickButton =
+    document.getElementById("clickButton");
+
+
+function updateGameUI() {
+
+    coinsElement.textContent = coins;
+
+    clickPowerElement.textContent = clickPower;
+
+}
+
+
+function clickPlayer() {
+
+    coins += clickPower;
+
+    updateGameUI();
+
+}
+
+
+clickButton.addEventListener(
+    "click",
+    clickPlayer
+);
+
+
+updateGameUI();
