@@ -1,742 +1,1140 @@
 <!DOCTYPE html>
 <html lang="ru">
-
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Neon Road 3D</title>
+<style>
+  html, body { margin:0; height:100%; overflow:hidden; background:#000; touch-action:none; font-family: system-ui, -apple-system, sans-serif; }
+  canvas { display:block; }
+  .hint {
+    position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%);
+    color: rgba(255,255,255,.35); font-family: system-ui, sans-serif;
+    font-size: 10px; letter-spacing: 3px; text-transform: uppercase;
+    pointer-events: none; z-index: 10; white-space: nowrap;
+    text-align: center;
+  }
+  #err {
+    position: fixed; top: 10px; left: 10px; right: 10px;
+    color: #ff5555; font-family: monospace; font-size: 12px;
+    background: rgba(0,0,0,.85); padding: 10px; border-radius: 6px;
+    z-index: 999; display: none; white-space: pre-wrap;
+    max-height: 50vh; overflow: auto;
+  }
+  #hud {
+    position: fixed; top: 0; left: 0; right: 0;
+    height: 110px;
+    pointer-events: none; z-index: 12;
+    font-family: system-ui, sans-serif;
+    color: #fff;
+    text-shadow: 0 0 12px rgba(255,255,255,.55), 0 0 4px rgba(0,0,0,.9);
+  }
+  #centerHud {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    text-align: center;
+  }
+  #score {
+    font-size: 44px; font-weight: 800;
+    letter-spacing: 3px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    text-shadow: 0 0 22px rgba(255,255,255,.7), 0 0 6px rgba(0,0,0,.9);
+  }
+  #score small {
+    display: block;
+    font-size: 10px; letter-spacing: 4px; font-weight: 400;
+    opacity: .5; margin-top: 2px; text-transform: uppercase;
+  }
+  #rightHud {
+    position: absolute; top: 20px; right: 24px;
+    text-align: right;
+  }
+  #speedLbl {
+    font-size: 11px; letter-spacing: 3px; opacity: .55;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+  }
+  #speedVal {
+    margin-top: 6px;
+    font-size: 26px; font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    opacity: .9;
+    text-shadow: 0 0 18px rgba(255,255,255,.55);
+  }
 
-    <meta charset="UTF-8">
+  #musicBtn {
+    position: fixed; top: 22px; left: 24px;
+    width: 46px; height: 46px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.35);
+    background: rgba(0,0,0,.4);
+    color: rgba(255,255,255,.85);
+    font-size: 18px; font-weight: 600;
+    z-index: 20; pointer-events: auto;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none; -webkit-user-select: none;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0;
+    transition: background .15s, border-color .15s, transform .08s;
+    font-family: inherit;
+  }
+  #musicBtn:active { transform: scale(.92); }
+  #musicBtn.on {
+    background: rgba(255,255,255,.14);
+    border-color: rgba(255,255,255,.85);
+  }
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
-    >
-
-    <title>CLICKER</title>
-
-    <link rel="stylesheet" href="css/style.css">
-
+  .ctrl-btn {
+    position: fixed;
+    bottom: 26px;
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.4);
+    background: rgba(0,0,0,.4);
+    color: rgba(255,255,255,.85);
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase;
+    z-index: 20; pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none; -webkit-user-select: none;
+    touch-action: none; font-family: inherit;
+    box-shadow: 0 0 18px rgba(255,255,255,.15), inset 0 0 12px rgba(255,255,255,.06);
+    transition: transform .08s, background .12s, border-color .12s, box-shadow .12s;
+  }
+  .ctrl-btn:active, .ctrl-btn.pressed {
+    transform: scale(.92);
+    background: rgba(255,255,255,.18);
+    border-color: rgba(255,255,255,.95);
+    box-shadow: 0 0 32px rgba(255,255,255,.45), inset 0 0 18px rgba(255,255,255,.2);
+  }
+  #btn-jump { right: 22px; bottom: 26px; }
+  #btn-left { left: 22px; bottom: 26px; }
+  #btn-right { left: 118px; bottom: 26px; }
+  @media (max-width: 520px) {
+    .ctrl-btn { width: 68px; height: 68px; font-size: 10px; }
+    #btn-jump { right: 14px; bottom: 22px; }
+    #btn-left { left: 14px; bottom: 22px; }
+    #btn-right { left: 92px; bottom: 22px; }
+    #score { font-size: 34px; }
+    #musicBtn { top: 14px; left: 14px; width: 40px; height: 40px; font-size: 16px; }
+  }
+</style>
 </head>
-
 <body>
-
-<div class="game">
-
-    <header class="header">
-
-        <div class="title">
-            CLICKER
-        </div>
-
-        <div class="subtitle">
-            UNDERWORLD NETWORK
-        </div>
-
-    </header>
-
-
-    <!-- ВАЛЮТА -->
-
-    <div class="currency">
-
-        <div class="currency-label">
-            КЛИКИ
-        </div>
-
-        <div
-            id="coins"
-            class="currency-value"
-        >
-            0
-        </div>
-
-    </div>
-
-
-    <!-- ================= ИГРА ================= -->
-
-    <main
-        id="gameScreen"
-        class="screen active-screen"
-    >
-
-        <div class="click-area">
-
-            <button
-                id="clickButton"
-                class="click-button"
-            >
-
-                <span class="click-button-text">
-                    КЛИК
-                </span>
-
-            </button>
-
-            <div class="click-power">
-
-                +
-
-                <span id="clickPower">
-                    1
-                </span>
-
-            </div>
-
-        </div>
-
-    </main>
-
-
-    <!-- ================= МАГАЗИН ================= -->
-
-    <main
-        id="shopScreen"
-        class="screen"
-    >
-<button class="close-screen" data-close="shopScreen">
-    ✕
-</button>
-
-        <div class="page-title">
-            МАГАЗИН
-        </div>
-
-
-        <div class="shop-list">
-
-
-            <!-- I -->
-
-            <div class="upgrade-card">
-
-                <div class="upgrade-icon">
-                    ⚡
-                </div>
-
-                <div class="upgrade-info">
-
-                    <strong>
-                        УСИЛИТЕЛЬ I
-                    </strong>
-
-                    <span>
-                        +1 к силе клика
-                    </span>
-
-                    <small>
-                        Уровень:
-                        <b id="upgrade1Level">0</b>
-                    </small>
-
-                </div>
-
-                <button
-                    class="buy-button"
-                    id="upgrade1Button"
-                >
-
-                    <span>
-                        10
-                    </span>
-
-                    🪙
-
-                </button>
-
-            </div>
-
-
-            <!-- II -->
-
-            <div class="upgrade-card">
-
-                <div class="upgrade-icon">
-                    ⚡
-                </div>
-
-                <div class="upgrade-info">
-
-                    <strong>
-                        УСИЛИТЕЛЬ II
-                    </strong>
-
-                    <span>
-                        +8 к силе клика
-                    </span>
-
-                </div>
-
-                <button
-                    class="buy-button"
-                    id="upgrade2Button"
-                >
-
-                    100 000 🪙
-
-                </button>
-
-            </div>
-
-
-            <!-- III -->
-
-            <div class="upgrade-card">
-
-                <div class="upgrade-icon">
-                    ⚡
-                </div>
-
-                <div class="upgrade-info">
-
-                    <strong>
-                        УСИЛИТЕЛЬ III
-                    </strong>
-
-                    <span>
-                        +16 к силе клика
-                    </span>
-
-                </div>
-
-                <button
-                    class="buy-button"
-                    id="upgrade3Button"
-                >
-
-                    1 000 000 🪙
-
-                </button>
-
-            </div>
-
-
-            <!-- IV -->
-
-            <div class="upgrade-card">
-
-                <div class="upgrade-icon">
-                    ⚡
-                </div>
-
-                <div class="upgrade-info">
-
-                    <strong>
-                        УСИЛИТЕЛЬ IV
-                    </strong>
-
-                    <span>
-                        +32 к силе клика
-                    </span>
-
-                </div>
-
-                <button
-                    class="buy-button"
-                    id="upgrade4Button"
-                >
-
-                    10 000 000 🪙
-
-                </button>
-
-            </div>
-
-
-            <!-- V -->
-
-            <div class="upgrade-card">
-
-                <div class="upgrade-icon">
-                    ⚡
-                </div>
-
-                <div class="upgrade-info">
-
-                    <strong>
-                        УСИЛИТЕЛЬ V
-                    </strong>
-
-                    <span>
-                        +64 к силе клика
-                    </span>
-
-                </div>
-
-                <button
-                    class="buy-button"
-                    id="upgrade5Button"
-                >
-
-                    100 000 000 🪙
-
-                </button>
-
-            </div>
-
-
-            <!-- VI -->
-
-            <div class="upgrade-card">
-
-                <div class="upgrade-icon">
-                    ⚡
-                </div>
-
-                <div class="upgrade-info">
-
-                    <strong>
-                        УСИЛИТЕЛЬ VI
-                    </strong>
-
-                    <span>
-                        +128 к силе клика
-                    </span>
-
-                </div>
-
-                <button
-                    class="buy-button"
-                    id="upgrade6Button"
-                >
-
-                    10 000 000 000 🪙
-
-                </button>
-
-            </div>
-
-        </div>
-
-    </main>
-
-
-    <!-- ================= ПЕРСОНАЖ ================= -->
-
-    <main
-        id="characterScreen"
-        class="screen"
-    >
-<button class="close-screen" data-close="characterScreen">
-    ✕
-</button>
-
-        <div class="page-title">
-            ПЕРСОНАЖ
-        </div>
-
-
-        <!-- ПЕРСОНАЖ -->
-
-        <div class="character-container">
-
-            <div class="equipment-side left">
-
-                <div
-                    class="equipment-slot"
-                    data-slot="head"
-                >
-                    <span>ГОЛОВА</span>
-                </div>
-
-                <div
-                    class="equipment-slot"
-                    data-slot="shirt"
-                >
-                    <span>РУБАШКА</span>
-                </div>
-
-                <div
-                    class="equipment-slot"
-                    data-slot="gloves"
-                >
-                    <span>ПЕРЧАТКИ</span>
-                </div>
-
-            </div>
-
-
-            <div class="character-preview">
-
-                <div
-                    id="characterAvatar"
-                    class="character-avatar"
-                >
-                    👤
-                </div>
-
-                <div class="character-name">
-                    STREET BOSS
-                </div>
-
-                <div class="character-level">
-                    УРОВЕНЬ
-                    <span id="characterLevel">
-                        1
-                    </span>
-                </div>
-
-            </div>
-
-
-            <div class="equipment-side right">
-
-                <div
-                    class="equipment-slot"
-                    data-slot="pants"
-                >
-                    <span>ШТАНЫ</span>
-                </div>
-
-                <div
-                    class="equipment-slot"
-                    data-slot="shoes"
-                >
-                    <span>ОБУВЬ</span>
-                </div>
-
-                <div
-                    class="equipment-slot"
-                    data-slot="hat"
-                >
-                    <span>ГОЛОВНОЙ УБОР</span>
-                </div>
-
-            </div>
-
-        </div>
-
-
-        <!-- ОБЩИЕ БОНУСЫ -->
-
-        <div class="bonus-panel">
-
-            <div class="panel-title">
-                ОБЩИЕ БОНУСЫ
-            </div>
-
-            <div class="bonus-row">
-
-                <span>
-                    ⚡ СИЛА КЛИКА
-                </span>
-
-                <b id="bonusClick">
-                    +0
-                </b>
-
-            </div>
-
-            <div class="bonus-row">
-
-                <span>
-                    🍀 УДАЧА
-                </span>
-
-                <b id="bonusLuck">
-                    +0%
-                </b>
-
-            </div>
-
-            <div class="bonus-row">
-
-                <span>
-                    💥 КРИТ ШАНС
-                </span>
-
-                <b id="bonusCrit">
-                    +0%
-                </b>
-
-            </div>
-
-        </div>
-
-
-        <!-- КНОПКИ -->
-
-        <div class="character-actions">
-
-            <button
-                id="casesButton"
-                class="big-action-button"
-            >
-                🎁 КЕЙСЫ
-            </button>
-
-            <button
-                id="inventoryButton"
-                class="big-action-button"
-            >
-                🎒 ИНВЕНТАРЬ
-            </button>
-
-        </div>
-
-
-        <!-- ИНВЕНТАРЬ -->
-
-        <div
-            id="inventoryPanel"
-            class="inventory-panel hidden"
-        >
-
-            <div class="panel-title">
-                ИНВЕНТАРЬ
-            </div>
-
-            <div
-                id="inventoryList"
-                class="inventory-list"
-            ></div>
-
-        </div>
-
-
-        <!-- КЕЙСЫ -->
-
-        <div
-            id="casesPanel"
-            class="cases-panel hidden"
-        >
-
-            <div class="panel-title">
-                КЕЙСЫ
-            </div>
-
-
-            <div class="case-card">
-
-                <div class="case-icon">
-                    📦
-                </div>
-
-                <strong>
-                    ОБЫЧНЫЙ КЕЙС
-                </strong>
-
-                <span>
-                    25 предметов
-                </span>
-
-                <button
-                    class="buy-button"
-                    onclick="openCase('common')"
-                >
-                    1 000 🪙
-                </button>
-
-            </div>
-
-
-            <div class="case-card rare-case">
-
-                <div class="case-icon">
-                    💎
-                </div>
-
-                <strong>
-                    РЕДКИЙ КЕЙС
-                </strong>
-
-                <span>
-                    25 предметов + 5 уникальных
-                </span>
-
-                <button
-                    class="buy-button"
-                    onclick="openCase('rare')"
-                >
-                    100 000 🪙
-                </button>
-
-            </div>
-
-
-            <div class="case-card super-case">
-
-                <div class="case-icon">
-                    🔮
-                </div>
-
-                <strong>
-                    СУПЕРРЕДКИЙ КЕЙС
-                </strong>
-
-                <span>
-                    25 предметов + 5 уникальных
-                </span>
-
-                <button
-                    class="buy-button"
-                    onclick="openCase('super')"
-                >
-                    10 000 000 🪙
-                </button>
-
-            </div>
-
-        </div>
-
-    </main>
-
-
-    <!-- ================= ЛИДЕРЫ ================= -->
-
-    <main
-        id="leadersScreen"
-        class="screen"
-    >
-<button class="close-screen" data-close="leadersScreen">
-    ✕
-</button>
-
-        <div class="page-title">
-            ЛИДЕРЫ
-        </div>
-
-        <div class="leaders-list">
-
-            <div class="leader leader-first">
-
-                <div class="leader-place">
-                    #1
-                </div>
-
-                <div class="leader-avatar">
-                    👑
-                </div>
-
-                <div class="leader-info">
-
-                    <strong>
-                        DARK BOSS
-                    </strong>
-
-                    <span>
-                        999 999
-                    </span>
-
-                </div>
-
-            </div>
-
-
-            <div class="leader">
-
-                <div class="leader-place">
-                    #2
-                </div>
-
-                <div class="leader-avatar">
-                    😈
-                </div>
-
-                <div class="leader-info">
-
-                    <strong>
-                        NIGHT
-                    </strong>
-
-                    <span>
-                        750 420
-                    </span>
-
-                </div>
-
-            </div>
-
-
-            <div class="leader">
-
-                <div class="leader-place">
-                    #3
-                </div>
-
-                <div class="leader-avatar">
-                    🕶️
-                </div>
-
-                <div class="leader-info">
-
-                    <strong>
-                        GHOST
-                    </strong>
-
-                    <span>
-                        520 100
-                    </span>
-
-                </div>
-
-            </div>
-
-        </div>
-
-    </main>
-
-
-    <!-- ================= МЕНЮ ================= -->
-
-    <nav class="bottom-menu">
-
-        <button
-            class="menu-button active"
-            id="shopButton"
-        >
-
-            <span class="menu-icon">
-                🛒
-            </span>
-
-            <span>
-                Магазин
-            </span>
-
-        </button>
-
-
-        <button
-            class="menu-button"
-            id="characterButton"
-        >
-
-            <span class="menu-icon">
-                👤
-            </span>
-
-            <span>
-                Персонаж
-            </span>
-
-        </button>
-
-
-        <button
-            class="menu-button"
-            id="leadersButton"
-        >
-
-            <span class="menu-icon">
-                🏆
-            </span>
-
-            <span>
-                Лидеры
-            </span>
-
-        </button>
-
-    </nav>
-
+<div class="hint">A-D движение · W/Space прыжок</div>
+<button id="musicBtn" title="Музыка">♪</button>
+<div id="hud">
+  <div id="centerHud">
+    <div id="score">0<small>метров</small></div>
+  </div>
+  <div id="rightHud">
+    <div id="speedLbl">скорость</div>
+    <div id="speedVal">22</div>
+  </div>
 </div>
+<div id="err"></div>
+<button id="btn-left"  class="ctrl-btn">◀</button>
+<button id="btn-right" class="ctrl-btn">▶</button>
+<button id="btn-jump"  class="ctrl-btn">Прыжок</button>
 
+<script src="https://unpkg.com/three@0.150.0/build/three.min.js"></script>
 
-<script src="js/game.js"></script>
-<script src="js/shop.js"></script>
-<script src="js/character.js"></script>
-<script src="js/leaders.js"></script>
-<script src="js/main.js"></script>
+<script>
+(function() {
+  'use strict';
 
+  var errDiv = document.getElementById('err');
+  var scoreEl = document.getElementById('score');
+  var speedValEl = document.getElementById('speedVal');
+  var musicBtn = document.getElementById('musicBtn');
+
+  window.addEventListener('error', function(e) {
+    errDiv.style.display = 'block';
+    errDiv.textContent = 'Ошибка: ' + e.message + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+  });
+
+  if (typeof THREE === 'undefined') {
+    errDiv.style.display = 'block';
+    errDiv.textContent = 'Three.js не загрузился. Проверь интернет.';
+    return;
+  }
+
+  // ==================== ГЕОМЕТРИЯ ДОРОГИ ====================
+  var HILL_PERIOD = 180, HILL_OFFSET = 167, HILL_AMP = 8.0,  HILL_K = 5.0;
+  var DIP_PERIOD  = 320, DIP_OFFSET  = 298, DIP_AMP  = -13.0, DIP_K  = 7.0;
+  var LOOP_PERIOD = 480, LOOP_OFFSET = 446, LOOP_AMP = 18.0, LOOP_K = 6.0;
+
+  function gaussian(t, k) {
+    var x = (t - 0.5) * k;
+    return Math.exp(-x * x);
+  }
+
+  function roadY(d) {
+    var base = 1.8 * Math.sin(d * 0.0085)
+             + 1.0 * Math.sin(d * 0.019 + 1.3)
+             + 0.5 * Math.sin(d * 0.045 + 3.1);
+    var hillT = ((d + HILL_OFFSET) % HILL_PERIOD + HILL_PERIOD) % HILL_PERIOD / HILL_PERIOD;
+    var hillH = gaussian(hillT, HILL_K) * HILL_AMP;
+    var dipT = ((d + DIP_OFFSET) % DIP_PERIOD + DIP_PERIOD) % DIP_PERIOD / DIP_PERIOD;
+    var dipH = gaussian(dipT, DIP_K) * DIP_AMP;
+    var loopT = ((d + LOOP_OFFSET) % LOOP_PERIOD + LOOP_PERIOD) % LOOP_PERIOD / LOOP_PERIOD;
+    var loopH = gaussian(loopT, LOOP_K) * LOOP_AMP;
+    return base + hillH + dipH + loopH;
+  }
+
+  function roadX(d) {
+    return 4.2 * Math.sin(d * 0.020)
+         + 1.9 * Math.sin(d * 0.048 + 1.3)
+         + 0.85 * Math.sin(d * 0.095 + 2.7);
+  }
+  function roadXd(d) {
+    return 4.2 * 0.020 * Math.cos(d * 0.020)
+         + 1.9 * 0.048 * Math.cos(d * 0.048 + 1.3)
+         + 0.85 * 0.095 * Math.cos(d * 0.095 + 2.7);
+  }
+
+  var SEGS = 220;
+  var SEG_LEN = 1.2;
+  var ROAD_W = 5.0;
+  var HALF_W = ROAD_W / 2;
+  var EDGE_W = 0.18;
+
+  var LANE_W  = ROAD_W / 3;
+  var LANE_X  = [-LANE_W, 0, LANE_W];
+  var LANE_BOUND = LANE_W * 0.5;
+  var LANE_LINE_W = 0.055;
+
+  var CAM_Y = 1.55;
+  var CAM_Z = 1.4;
+
+  // ==================== RENDERER ====================
+  var renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  } catch (e) {
+    errDiv.style.display = 'block';
+    errDiv.textContent = 'WebGL не поддерживается: ' + e.message;
+    return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setClearColor(0x000000, 1);
+  document.body.appendChild(renderer.domElement);
+
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x000000);
+  scene.fog = new THREE.FogExp2(0x000000, 0.014);
+
+  var camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 1500);
+  camera.rotation.order = 'YXZ';
+  camera.position.set(0, CAM_Y, CAM_Z);
+
+  // ==================== POST-FX (motion blur) ====================
+  var rtScene, rtAccumA, rtAccumB;
+  var blurScene, blurCam, blurMat, blurQuad;
+
+  function initPostFX() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var pw = Math.floor(window.innerWidth * dpr);
+    var ph = Math.floor(window.innerHeight * dpr);
+    var rtParams = {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      format: THREE.RGBAFormat,
+      type: THREE.UnsignedByteType,
+      depthBuffer: true,
+      stencilBuffer: false,
+    };
+    rtScene  = new THREE.WebGLRenderTarget(pw, ph, rtParams);
+    rtAccumA = new THREE.WebGLRenderTarget(pw, ph, rtParams);
+    rtAccumB = new THREE.WebGLRenderTarget(pw, ph, rtParams);
+
+    blurScene = new THREE.Scene();
+    blurCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+    blurMat = new THREE.ShaderMaterial({
+      uniforms: {
+        tCurrent:  { value: null },
+        tPrevious: { value: null },
+        mixAmount: { value: 0.5 },
+      },
+      vertexShader: [
+        'varying vec2 vUv;',
+        'void main() {',
+        '  vUv = uv;',
+        '  gl_Position = vec4(position.xy, 0.0, 1.0);',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'uniform sampler2D tCurrent;',
+        'uniform sampler2D tPrevious;',
+        'uniform float mixAmount;',
+        'varying vec2 vUv;',
+        'void main() {',
+        '  vec4 cur = texture2D(tCurrent, vUv);',
+        '  vec4 prev = texture2D(tPrevious, vUv);',
+        '  gl_FragColor = mix(cur, prev, mixAmount);',
+        '}'
+      ].join('\n'),
+      depthTest: false,
+      depthWrite: false,
+    });
+
+    blurQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blurMat);
+    blurQuad.frustumCulled = false;
+    blurScene.add(blurQuad);
+  }
+
+  function resizePostFX() {
+    if (!rtScene) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var pw = Math.floor(window.innerWidth * dpr);
+    var ph = Math.floor(window.innerHeight * dpr);
+    rtScene.setSize(pw, ph);
+    rtAccumA.setSize(pw, ph);
+    rtAccumB.setSize(pw, ph);
+  }
+
+  initPostFX();
+  renderer.setRenderTarget(rtAccumA);
+  renderer.setClearColor(0x000000, 1);
+  renderer.clear();
+  renderer.setRenderTarget(null);
+
+  // ==================== ДОРОГА ====================
+  var roadPositions = new Float32Array((SEGS + 1) * 2 * 3);
+  var indices = [];
+  for (var i = 0; i < SEGS; i++) {
+    var a = i * 2, b = i * 2 + 1, c = (i + 1) * 2, d = (i + 1) * 2 + 1;
+    indices.push(a, b, c, b, d, c);
+  }
+
+  var roadGeom = new THREE.BufferGeometry();
+  roadGeom.setAttribute('position', new THREE.BufferAttribute(roadPositions, 3));
+  roadGeom.setIndex(indices);
+  var roadMat = new THREE.MeshBasicMaterial({ color: 0x555555, fog: true, side: THREE.DoubleSide });
+  var road = new THREE.Mesh(roadGeom, roadMat);
+  road.renderOrder = 1;
+  road.frustumCulled = false;
+  scene.add(road);
+
+  function makeStrip(order) {
+    var pos = new Float32Array((SEGS + 1) * 2 * 3);
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setIndex(indices);
+    var m = new THREE.MeshBasicMaterial({ color: 0xff00ff, fog: true, side: THREE.DoubleSide });
+    var mesh = new THREE.Mesh(g, m);
+    mesh.renderOrder = order;
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    return { geom: g, mat: m };
+  }
+  var edgeL = makeStrip(2);
+  var edgeR = makeStrip(2);
+  var laneLineL = makeStrip(3);
+  var laneLineR = makeStrip(3);
+
+  // ==================== СЕВЕРНОЕ СИЯНИЕ ====================
+  function makeAuroraTexture() {
+    var c = document.createElement('canvas');
+    c.width = 128; c.height = 512;
+    var g = c.getContext('2d');
+    var grad = g.createLinearGradient(0, 512, 0, 0);
+    grad.addColorStop(0,    'rgba(255,255,255,0)');
+    grad.addColorStop(0.15, 'rgba(255,255,255,0.15)');
+    grad.addColorStop(0.45, 'rgba(255,255,255,0.55)');
+    grad.addColorStop(0.75, 'rgba(255,255,255,0.35)');
+    grad.addColorStop(1,    'rgba(255,255,255,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 512);
+    var gradH = g.createLinearGradient(0, 0, 128, 0);
+    gradH.addColorStop(0,   'rgba(0,0,0,1)');
+    gradH.addColorStop(0.25,'rgba(0,0,0,0)');
+    gradH.addColorStop(0.75,'rgba(0,0,0,0)');
+    gradH.addColorStop(1,   'rgba(0,0,0,1)');
+    g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = gradH;
+    g.fillRect(0, 0, 128, 512);
+    return new THREE.CanvasTexture(c);
+  }
+  var auroraTex = makeAuroraTexture();
+
+  var AURORA_COUNT = 7;
+  var auroras = [];
+  for (var ai = 0; ai < AURORA_COUNT; ai++) {
+    var aMat = new THREE.SpriteMaterial({
+      map: auroraTex, blending: THREE.AdditiveBlending,
+      transparent: true, depthWrite: false, opacity: 0.4, fog: false,
+    });
+    var spr = new THREE.Sprite(aMat);
+    var baseX = (Math.random() - 0.5) * 260;
+    var baseZ = -180 - Math.random() * 200;
+    spr.position.set(baseX, 60 + Math.random() * 40, baseZ);
+    var w = 90 + Math.random() * 80;
+    var h = 140 + Math.random() * 120;
+    spr.scale.set(w, h, 1);
+    spr.renderOrder = -2;
+    scene.add(spr);
+    auroras.push({
+      sprite: spr, mat: aMat,
+      baseX: baseX, baseZ: baseZ, baseY: spr.position.y,
+      baseW: w, baseH: h,
+      phaseX: Math.random() * Math.PI * 2,
+      phaseY: Math.random() * Math.PI * 2,
+      phaseA: Math.random() * Math.PI * 2,
+      speedX: 0.10 + Math.random() * 0.15,
+      speedY: 0.20 + Math.random() * 0.30,
+      speedA: 0.40 + Math.random() * 0.40,
+      hueOffset: (ai / AURORA_COUNT) * 0.4 - 0.2,
+    });
+  }
+
+  // ==================== ПЫЛЬ ====================
+  var DUST = 500;
+  var dustPos = new Float32Array(DUST * 3);
+  var dustVel = new Float32Array(DUST);
+  var dustSeed = new Float32Array(DUST);
+
+  function randomizeDust(i) {
+    dustPos[i * 3]     = (Math.random() - 0.5) * 180;
+    dustPos[i * 3 + 1] = 18 + Math.random() * 72;
+    dustPos[i * 3 + 2] = -Math.random() * 500;
+    dustVel[i] = 0.3 + Math.random() * 0.9;
+    dustSeed[i] = Math.random() * 100;
+  }
+  for (var di = 0; di < DUST; di++) randomizeDust(di);
+
+  var dustGeom = new THREE.BufferGeometry();
+  dustGeom.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+  var dustMat = new THREE.PointsMaterial({
+    color: 0xffffff, size: 1.1, sizeAttenuation: true,
+    transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending,
+    depthWrite: false, fog: false,
+  });
+  var dust = new THREE.Points(dustGeom, dustMat);
+  dust.renderOrder = -1;
+  scene.add(dust);
+
+  // ==================== ЗВЁЗДЫ ====================
+  var starCount = 300;
+  var starPos = new Float32Array(starCount * 3);
+  for (var si = 0; si < starCount; si++) {
+    starPos[si * 3]     = (Math.random() - 0.5) * 500;
+    starPos[si * 3 + 1] = 40 + Math.random() * 200;
+    starPos[si * 3 + 2] = -60 - Math.random() * 600;
+  }
+  var starsGeom = new THREE.BufferGeometry();
+  starsGeom.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+  var starsMat = new THREE.PointsMaterial({
+    color: 0xffffff, size: 0.7, sizeAttenuation: true,
+    transparent: true, opacity: 0.85, fog: false,
+  });
+  var stars = new THREE.Points(starsGeom, starsMat);
+  stars.renderOrder = -3;
+  scene.add(stars);
+
+  // ==================== КОЛЬЦА ====================
+  var RINGS_MAX = 5;
+  var rings = [];
+  var ringGeomShared = new THREE.RingGeometry(HALF_W * 0.98, HALF_W + 0.12, 48, 1, 0, Math.PI);
+  for (var ri = 0; ri < RINGS_MAX; ri++) {
+    var rm = new THREE.MeshBasicMaterial({
+      color: 0xff00ff, transparent: true, opacity: 0,
+      side: THREE.DoubleSide, depthWrite: false,
+      blending: THREE.AdditiveBlending, fog: true,
+    });
+    var rmesh = new THREE.Mesh(ringGeomShared, rm);
+    rmesh.rotation.x = -Math.PI / 2;
+    rmesh.visible = false;
+    rmesh.renderOrder = 4;
+    scene.add(rmesh);
+    rings.push({ mesh: rmesh, mat: rm, active: false, life: 0, z: 0 });
+  }
+  function spawnRing() {
+    for (var i = 0; i < rings.length; i++) {
+      if (!rings[i].active) {
+        rings[i].active = true;
+        rings[i].life = 1;
+        rings[i].z = -170;
+        rings[i].mesh.visible = true;
+        return;
+      }
+    }
+  }
+
+  // ==================== ТЕКСТУРА ИСКРЫ ====================
+  var sparkCanvas = document.createElement('canvas');
+  sparkCanvas.width = sparkCanvas.height = 128;
+  var spkCtx = sparkCanvas.getContext('2d');
+  var spkGrad = spkCtx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  spkGrad.addColorStop(0,    'rgba(255,255,255,1)');
+  spkGrad.addColorStop(0.25, 'rgba(255,255,255,0.75)');
+  spkGrad.addColorStop(0.55, 'rgba(255,255,255,0.20)');
+  spkGrad.addColorStop(1,    'rgba(255,255,255,0)');
+  spkCtx.fillStyle = spkGrad;
+  spkCtx.fillRect(0, 0, 128, 128);
+  var sparkTex = new THREE.CanvasTexture(sparkCanvas);
+
+  // ==================== ИСКРЫ ====================
+  var SPARKS = 30;
+  var sparks = [];
+  for (var spi = 0; spi < SPARKS; spi++) {
+    var sMat = new THREE.SpriteMaterial({
+      map: sparkTex, blending: THREE.AdditiveBlending,
+      transparent: true, depthWrite: false, opacity: 0.9, fog: true,
+    });
+    var sprite = new THREE.Sprite(sMat);
+    sprite.scale.set(0.5, 0.5, 1);
+    sprite.visible = false;
+    sprite.renderOrder = 6;
+    scene.add(sprite);
+    sparks.push({
+      sprite: sprite, mat: sMat, active: false,
+      side: Math.random() < 0.5 ? -1 : 1,
+      z: -Math.random() * 160, life: 0,
+      maxLife: 1.5 + Math.random() * 2,
+    });
+  }
+  function trySpawnSpark() {
+    for (var i = 0; i < sparks.length; i++) {
+      if (!sparks[i].active) {
+        sparks[i].active = true;
+        sparks[i].side = Math.random() < 0.5 ? -1 : 1;
+        sparks[i].z = -40 - Math.random() * 100;
+        sparks[i].life = sparks[i].maxLife;
+        sparks[i].sprite.visible = true;
+        sparks[i].sprite.scale.set(0.4 + Math.random() * 0.5, 0.4 + Math.random() * 0.5, 1);
+        return;
+      }
+    }
+  }
+
+  // ==================== СОЛНЦЕ ====================
+  var sunCanvas = document.createElement('canvas');
+  sunCanvas.width = sunCanvas.height = 512;
+  var sc = sunCanvas.getContext('2d');
+  var sg = sc.createRadialGradient(256, 256, 0, 256, 256, 256);
+  sg.addColorStop(0,    'rgba(255,255,255,1)');
+  sg.addColorStop(0.15, 'rgba(255,255,255,0.65)');
+  sg.addColorStop(0.4,  'rgba(255,255,255,0.20)');
+  sg.addColorStop(1,    'rgba(255,255,255,0)');
+  sc.fillStyle = sg;
+  sc.fillRect(0, 0, 512, 512);
+  var sunTex = new THREE.CanvasTexture(sunCanvas);
+  var sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: sunTex, blending: THREE.AdditiveBlending,
+    depthWrite: false, fog: false, transparent: true, opacity: 0.85,
+  }));
+  sunSprite.position.set(0, 22, -260);
+  sunSprite.scale.set(180, 180, 1);
+  scene.add(sunSprite);
+
+  // ==================== СОСТОЯНИЕ ====================
+  var state = {
+    distance: 0, speed: 22, time: 0,
+    yaw: 0, autoYawSmoothed: 0,
+    pitchSmoothed: 0,
+    ringTimer: 0, sparkTimer: 0,
+    shake: 0,
+    blurAmount: 0.3,
+  };
+
+  var lastShownDist = -1;
+  function updateScoreHud() {
+    var m = Math.floor(state.distance);
+    if (m !== lastShownDist) {
+      lastShownDist = m;
+      scoreEl.innerHTML = m + '<small>метров</small>';
+    }
+  }
+
+  var lastSpeedShown = -1;
+  function updateSpeedHud() {
+    var spd = Math.round(state.speed);
+    if (spd !== lastSpeedShown) {
+      lastSpeedShown = spd;
+      speedValEl.textContent = spd;
+    }
+  }
+
+  // ==================== ПАЛИТРА ====================
+  var PALETTE = [
+    { rgb: [118, 118, 132] },
+    { rgb: [240, 240, 245] },
+    { rgb: [255, 215, 60]  },
+    { rgb: [50, 225, 235]  },
+    { rgb: [60, 130, 255]  },
+    { rgb: [175, 70, 255]  },
+    { rgb: [255, 65, 70]   }
+  ];
+  var HOLD_TIME = 5.0;
+  var TRANS_TIME = 3.0;
+  var CYCLE = HOLD_TIME + TRANS_TIME;
+
+  function smoothstep(t) { return t * t * (3 - 2 * t); }
+
+  var curColor = { r: 118/255, g: 118/255, b: 132/255 };
+  function updateCurrentColor() {
+    var total = CYCLE * PALETTE.length;
+    var pos = state.time % total;
+    var idx = Math.floor(pos / CYCLE);
+    var within = pos - idx * CYCLE;
+    var nextIdx = (idx + 1) % PALETTE.length;
+    var blend = 0;
+    if (within > HOLD_TIME) {
+      blend = smoothstep(Math.max(0, Math.min(1, (within - HOLD_TIME) / TRANS_TIME)));
+    }
+    var a = PALETTE[idx].rgb;
+    var b = PALETTE[nextIdx].rgb;
+    curColor.r = (a[0] + (b[0] - a[0]) * blend) / 255;
+    curColor.g = (a[1] + (b[1] - a[1]) * blend) / 255;
+    curColor.b = (a[2] + (b[2] - a[2]) * blend) / 255;
+  }
+
+  // ==================== ИГРОК ====================
+  var JUMP_V = 6.5;
+  var GRAVITY = -22;
+  var MOVE_SPEED = 6.5;
+  var MAX_X = HALF_W - 0.42;
+
+  var player = { x: 0, y: 0, vy: 0, onGround: true };
+
+  // ==================== СКОРОСТЬ ====================
+  var BASE_SPEED = 22;
+  var MAX_SPEED = 68;
+  var SPEED_PER_M = 0.065;
+  function computeSpeed() {
+    var s = BASE_SPEED + state.distance * SPEED_PER_M;
+    if (s > MAX_SPEED) s = MAX_SPEED;
+    return s;
+  }
+
+  // ==================== КЛАВИАТУРА ====================
+  var keys = { left: false, right: false };
+
+  window.addEventListener('keydown', function(e) {
+    startMusic();
+    switch (e.code) {
+      case 'KeyA': case 'ArrowLeft':  keys.left = true;  e.preventDefault(); break;
+      case 'KeyD': case 'ArrowRight': keys.right = true; e.preventDefault(); break;
+      case 'KeyW': case 'ArrowUp': case 'Space':
+        e.preventDefault();
+        if (!e.repeat) doJump();
+        break;
+    }
+  });
+  window.addEventListener('keyup', function(e) {
+    switch (e.code) {
+      case 'KeyA': case 'ArrowLeft':  keys.left = false;  break;
+      case 'KeyD': case 'ArrowRight': keys.right = false; break;
+    }
+  });
+
+  // ==================== СЕНСОР ====================
+  var dragging = false, dragStartX = 0, dragStartPlayerX = 0;
+  function onDown(x) {
+    startMusic();
+    dragging = true;
+    dragStartX = x;
+    dragStartPlayerX = player.x;
+  }
+  function onMove(x) {
+    if (!dragging) return;
+    var dx = x - dragStartX;
+    var newX = dragStartPlayerX + dx * 0.012;
+    if (newX >  MAX_X) newX =  MAX_X;
+    if (newX < -MAX_X) newX = -MAX_X;
+    player.x = newX;
+  }
+  function onUp() { dragging = false; }
+
+  renderer.domElement.addEventListener('mousedown', function(e) { onDown(e.clientX); });
+  window.addEventListener('mousemove', function(e) { onMove(e.clientX); });
+  window.addEventListener('mouseup', onUp);
+  renderer.domElement.addEventListener('touchstart', function(e) { onDown(e.touches[0].clientX); }, { passive: true });
+  window.addEventListener('touchmove', function(e) { onMove(e.touches[0].clientX); }, { passive: true });
+  window.addEventListener('touchend', onUp);
+
+  // ==================== ДЕЙСТВИЯ ====================
+  function doJump() {
+    if (!player.onGround) return;
+    player.vy = JUMP_V;
+    player.onGround = false;
+  }
+
+  function bindHold(id, onPress, onRelease) {
+    var el = document.getElementById(id);
+    var press = function(e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      startMusic();
+      el.classList.add('pressed');
+      onPress();
+    };
+    var release = function(e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      el.classList.remove('pressed');
+      if (onRelease) onRelease();
+    };
+    el.addEventListener('mousedown', press);
+    el.addEventListener('mouseup', release);
+    el.addEventListener('mouseleave', release);
+    el.addEventListener('touchstart', press, { passive: false });
+    el.addEventListener('touchend', release, { passive: false });
+    el.addEventListener('touchcancel', release, { passive: false });
+  }
+
+  bindHold('btn-jump',  doJump, null);
+  bindHold('btn-left',  function(){ keys.left  = true; }, function(){ keys.left  = false; });
+  bindHold('btn-right', function(){ keys.right = true; }, function(){ keys.right = false; });
+
+  // ==================== ОБНОВЛЕНИЕ ИГРОКА ====================
+  function updatePlayer(dt) {
+    var move = 0;
+    if (keys.left)  move -= 1;
+    if (keys.right) move += 1;
+    if (move !== 0) {
+      player.x += move * MOVE_SPEED * dt;
+      if (player.x >  MAX_X) player.x =  MAX_X;
+      if (player.x < -MAX_X) player.x = -MAX_X;
+    }
+
+    if (!player.onGround) {
+      player.vy += GRAVITY * dt;
+      player.y += player.vy * dt;
+      if (player.y <= 0) {
+        player.y = 0; player.vy = 0; player.onGround = true;
+      }
+    }
+  }
+
+  // ==================== ГЕОМЕТРИЯ ДОРОГИ ====================
+  function updateRoadGeometry() {
+    var d = state.distance;
+    var xOff = roadX(d);
+    var yOff = roadY(d);
+    var rArr = roadGeom.attributes.position.array;
+    var lArr = edgeL.geom.attributes.position.array;
+    var rEArr = edgeR.geom.attributes.position.array;
+    var llArr = laneLineL.geom.attributes.position.array;
+    var lrArr = laneLineR.geom.attributes.position.array;
+    var halfLine = LANE_LINE_W * 0.5;
+
+    for (var i = 0; i <= SEGS; i++) {
+      var localZ = -i * SEG_LEN;
+      var worldD = d + i * SEG_LEN;
+      var x = roadX(worldD) - xOff;
+      var y = roadY(worldD) - yOff;
+      var ix = i * 6;
+
+      rArr[ix + 0] = x - HALF_W;           rArr[ix + 1] = y;          rArr[ix + 2] = localZ;
+      rArr[ix + 3] = x + HALF_W;           rArr[ix + 4] = y;          rArr[ix + 5] = localZ;
+
+      lArr[ix + 0] = x - HALF_W - EDGE_W;  lArr[ix + 1] = y + 0.015;  lArr[ix + 2] = localZ;
+      lArr[ix + 3] = x - HALF_W;           lArr[ix + 4] = y + 0.015;  lArr[ix + 5] = localZ;
+      rEArr[ix + 0] = x + HALF_W;          rEArr[ix + 1] = y + 0.015; rEArr[ix + 2] = localZ;
+      rEArr[ix + 3] = x + HALF_W + EDGE_W; rEArr[ix + 4] = y + 0.015; rEArr[ix + 5] = localZ;
+
+      llArr[ix + 0] = x - LANE_BOUND - halfLine; llArr[ix + 1] = y + 0.010; llArr[ix + 2] = localZ;
+      llArr[ix + 3] = x - LANE_BOUND + halfLine; llArr[ix + 4] = y + 0.010; llArr[ix + 5] = localZ;
+      lrArr[ix + 0] = x + LANE_BOUND - halfLine; lrArr[ix + 1] = y + 0.010; lrArr[ix + 2] = localZ;
+      lrArr[ix + 3] = x + LANE_BOUND + halfLine; lrArr[ix + 4] = y + 0.010; lrArr[ix + 5] = localZ;
+    }
+
+    roadGeom.attributes.position.needsUpdate = true;
+    edgeL.geom.attributes.position.needsUpdate = true;
+    edgeR.geom.attributes.position.needsUpdate = true;
+    laneLineL.geom.attributes.position.needsUpdate = true;
+    laneLineR.geom.attributes.position.needsUpdate = true;
+  }
+
+  // ==================== КАМЕРА (правильный pitch через look-at) ====================
+
+  // Возвращает угол pitch (rotation.x) для взгляда на точку дороги,
+  // расположенную на lookDist метров впереди от текущей позиции игрока.
+  function pitchToRoadPoint(d, lookDist, camX, camY, camZ) {
+    var lookX = roadX(d + lookDist) - roadX(d);
+    var lookY = roadY(d + lookDist) - roadY(d);
+    var dx = lookX - camX;
+    var dy = lookY - camY;
+    var dz = -lookDist - camZ;              // камера сзади на CAM_Z
+    var horiz = Math.sqrt(dx * dx + dz * dz);
+    if (horiz < 0.0001) return 0;
+    return Math.atan2(dy, horiz);
+  }
+
+  function updateCamera(dt) {
+    var d = state.distance;
+
+    // ---------- YAW ----------
+    var lookAheadX = 40;
+    var dxAhead = roadX(d + lookAheadX) - roadX(d);
+    var curv = roadXd(d + lookAheadX);
+    var targetAuto = -(dxAhead - player.x) * 0.032 - curv * 0.16;
+    if (targetAuto >  0.32) targetAuto =  0.32;
+    if (targetAuto < -0.32) targetAuto = -0.32;
+
+    var kAuto = 1 - Math.pow(0.15, dt);
+    state.autoYawSmoothed += (targetAuto - state.autoYawSmoothed) * kAuto;
+    var ky = 1 - Math.pow(0.001, dt);
+    state.yaw += (state.autoYawSmoothed - state.yaw) * ky;
+
+    // ---------- PITCH ----------
+    var camX = player.x;
+    var camY = CAM_Y + player.y;
+    var camZ = CAM_Z;
+
+    // Три целевые точки на дороге: близко, средне, далеко
+    var pNear = pitchToRoadPoint(d,  7, camX, camY, camZ);
+    var pMid  = pitchToRoadPoint(d, 16, camX, camY, camZ);
+    var pFar  = pitchToRoadPoint(d, 32, camX, camY, camZ);
+
+    // Чем круче уклон вблизи, тем сильнее доверяем ближней точке —
+    // это позволяет камере вовремя "проваливаться" вслед за обрывом.
+    var slopeNear = (roadY(d + 7) - roadY(d)) / 7;
+    var steepN = Math.min(1, Math.abs(slopeNear) / 0.35);
+
+    var wNear = 0.30 + 0.45 * steepN;   // 0.30 .. 0.75
+    var wMid  = 0.42;
+    var wFar  = 1 - wNear - wMid;
+    if (wFar < 0) wFar = 0;
+
+    var pitchTarget = pNear * wNear + pMid * wMid + pFar * wFar;
+
+    // ограничение, чтобы камера не заваливалась полностью
+    if (pitchTarget >  0.75) pitchTarget =  0.75;
+    if (pitchTarget < -0.75) pitchTarget = -0.75;
+
+    // Быстрое сглаживание — успевает за резкими спусками.
+    // 0.006 даёт заметно более быструю реакцию, чем прежнее 0.02.
+    var kPitch = 1 - Math.pow(0.006, dt);
+    state.pitchSmoothed += (pitchTarget - state.pitchSmoothed) * kPitch;
+
+    // ---------- ПОЗИЦИЯ ----------
+    camera.position.set(camX, camY, camZ);
+
+    if (state.shake > 0) {
+      state.shake -= dt * 2.2;
+      if (state.shake < 0) state.shake = 0;
+      camera.position.x += (Math.random() - 0.5) * state.shake * 0.55;
+      camera.position.y += (Math.random() - 0.5) * state.shake * 0.55;
+    }
+
+    camera.rotation.y = state.yaw;
+    camera.rotation.x = state.pitchSmoothed;
+  }
+
+  // ==================== СЦЕНА ====================
+  function updateAuroras(dt, C) {
+    for (var i = 0; i < auroras.length; i++) {
+      var a = auroras[i];
+      var dx = Math.sin(state.time * a.speedX + a.phaseX) * 40;
+      var dy = Math.sin(state.time * a.speedY + a.phaseY) * 12;
+      a.sprite.position.x = a.baseX + dx + state.yaw * -60;
+      a.sprite.position.y = a.baseY + dy + state.pitchSmoothed * 80;
+
+      var breath = 0.9 + Math.sin(state.time * a.speedA + a.phaseA) * 0.08;
+      a.sprite.scale.set(a.baseW * breath, a.baseH * breath, 1);
+
+      var hueR = Math.min(1, C.r * 1.2 + 0.15 + a.hueOffset);
+      var hueG = Math.min(1, C.g * 1.2 + 0.15 + a.hueOffset);
+      var hueB = Math.min(1, C.b * 1.2 + 0.15 - a.hueOffset);
+      a.mat.color.setRGB(Math.max(0, hueR), Math.max(0, hueG), Math.max(0, hueB));
+      a.mat.opacity = 0.30 + Math.sin(state.time * a.speedA * 0.6 + a.phaseA) * 0.06;
+    }
+  }
+
+  function updateDust(dt, C) {
+    var arr = dustGeom.attributes.position.array;
+    var dz = state.speed * dt;
+    for (var i = 0; i < DUST; i++) {
+      arr[i * 3 + 2] += dz * (0.15 + dustVel[i] * 0.25);
+      arr[i * 3]     += Math.sin(state.time * 0.5 + dustSeed[i]) * 0.012;
+      arr[i * 3 + 1] += Math.sin(state.time * 0.7 + dustSeed[i] * 1.3) * 0.010;
+      if (arr[i * 3 + 2] > 40) randomizeDust(i);
+    }
+    dustGeom.attributes.position.needsUpdate = true;
+
+    dustMat.color.setRGB(
+      Math.min(1, C.r * 1.2 + 0.25),
+      Math.min(1, C.g * 1.2 + 0.25),
+      Math.min(1, C.b * 1.2 + 0.25)
+    );
+  }
+
+  function updateRings(dt, C) {
+    for (var i = 0; i < rings.length; i++) {
+      var r = rings[i];
+      if (!r.active) continue;
+      r.life -= dt * 0.55;
+      if (r.life <= 0) {
+        r.active = false; r.mesh.visible = false; r.mat.opacity = 0; continue;
+      }
+      r.z += state.speed * dt * 1.35;
+      r.mesh.position.z = r.z;
+      r.mesh.position.y = roadY(state.distance - r.z) - roadY(state.distance) + 0.02;
+      r.mesh.position.x = roadX(state.distance - r.z) - roadX(state.distance);
+
+      var s = 0.2 + (1 - r.life) * 1.6;
+      r.mesh.scale.set(s, s, 1);
+      r.mat.opacity = Math.min(1, r.life * 1.4) * 0.9;
+      r.mat.color.setRGB(
+        Math.min(1, C.r * 1.4 + 0.1),
+        Math.min(1, C.g * 1.4 + 0.1),
+        Math.min(1, C.b * 1.4 + 0.1)
+      );
+    }
+  }
+
+  function updateSparks(dt, C) {
+    for (var i = 0; i < sparks.length; i++) {
+      var s = sparks[i];
+      if (!s.active) continue;
+      s.life -= dt;
+      s.z += state.speed * dt * 1.5;
+      var localZ = s.z;
+      var worldD = state.distance - localZ;
+      s.sprite.position.z = localZ;
+      s.sprite.position.x = s.side * (HALF_W + 0.3) + (roadX(worldD) - roadX(state.distance));
+      s.sprite.position.y = 0.3 + Math.sin(s.life * 6) * 0.25 + (roadY(worldD) - roadY(state.distance));
+
+      if (localZ > 3 || s.life <= 0) {
+        s.active = false; s.sprite.visible = false; continue;
+      }
+      var lifeT = s.life / s.maxLife;
+      s.mat.opacity = Math.min(1, lifeT * 1.5) * 0.95;
+      s.mat.color.setRGB(
+        Math.min(1, C.r * 1.3 + 0.1),
+        Math.min(1, C.g * 1.3 + 0.1),
+        Math.min(1, C.b * 1.3 + 0.1)
+      );
+    }
+  }
+
+  // ==================== МУЗЫКА ====================
+  var audioCtx = null;
+  var musicMaster = null;
+  var musicOscs = [];
+  var musicStarted = false;
+  var musicOn = true;
+  var chordIndex = 0;
+  var chordTimer = 9.0;
+
+  var CHORDS = [
+    [130.81, 164.81, 196.00, 261.63],
+    [110.00, 130.81, 164.81, 220.00],
+    [ 87.31, 130.81, 174.61, 220.00],
+    [ 98.00, 123.47, 146.83, 196.00]
+  ];
+
+  function startMusic() {
+    if (musicStarted) return;
+    musicStarted = true;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try { audioCtx = new AC(); } catch (e) { return; }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    musicMaster = audioCtx.createGain();
+    musicMaster.gain.value = 0;
+    musicMaster.connect(audioCtx.destination);
+
+    var filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 750;
+    filter.Q.value = 0.7;
+    filter.connect(musicMaster);
+
+    var lfo = audioCtx.createOscillator();
+    var lfoGain = audioCtx.createGain();
+    lfo.type = 'sine';
+    lfo.frequency.value = 0.07;
+    lfoGain.gain.value = 220;
+    lfo.connect(lfoGain);
+    lfoGain.connect(filter.frequency);
+    lfo.start();
+
+    for (var i = 0; i < 4; i++) {
+      var osc = audioCtx.createOscillator();
+      osc.type = i === 0 ? 'sine' : 'triangle';
+      osc.frequency.value = CHORDS[0][i];
+      var g = audioCtx.createGain();
+      g.gain.value = i === 0 ? 0.42 : 0.26;
+      osc.connect(g);
+      g.connect(filter);
+      osc.start();
+      musicOscs.push({ osc: osc, gain: g });
+    }
+
+    var now = audioCtx.currentTime;
+    musicMaster.gain.setTargetAtTime(musicOn ? 0.09 : 0, now, 3.5);
+    musicBtn.classList.add('on');
+    musicBtn.textContent = '♪';
+  }
+
+  function updateMusic(dt) {
+    if (!audioCtx || !musicMaster) return;
+    chordTimer -= dt;
+    if (chordTimer <= 0) {
+      chordTimer = 9 + Math.random() * 4;
+      chordIndex = (chordIndex + 1) % CHORDS.length;
+      var chord = CHORDS[chordIndex];
+      var t = audioCtx.currentTime;
+      for (var i = 0; i < musicOscs.length; i++) {
+        musicOscs[i].osc.frequency.setTargetAtTime(chord[i], t, 3.0);
+      }
+    }
+  }
+
+  function toggleMusic() {
+    if (!musicStarted) { startMusic(); return; }
+    musicOn = !musicOn;
+    if (musicMaster) {
+      var t = audioCtx.currentTime;
+      musicMaster.gain.setTargetAtTime(musicOn ? 0.09 : 0, t, 0.8);
+    }
+    musicBtn.classList.toggle('on', musicOn);
+    musicBtn.textContent = musicOn ? '♪' : '♪̶';
+  }
+
+  musicBtn.addEventListener('click', function(e) { e.preventDefault(); e.stopPropagation(); toggleMusic(); });
+  musicBtn.addEventListener('touchstart', function(e) { e.preventDefault(); e.stopPropagation(); toggleMusic(); }, { passive: false });
+
+  // ==================== ЦИКЛ ====================
+  var lastT = performance.now();
+  var tmpColor = new THREE.Color();
+
+  function renderFrame() {
+    renderer.setRenderTarget(rtScene);
+    renderer.clear();
+    renderer.render(scene, camera);
+
+    blurMat.uniforms.tCurrent.value = rtScene.texture;
+    blurMat.uniforms.tPrevious.value = rtAccumA.texture;
+    blurMat.uniforms.mixAmount.value = state.blurAmount;
+    renderer.setRenderTarget(rtAccumB);
+    renderer.clear();
+    renderer.render(blurScene, blurCam);
+
+    blurMat.uniforms.tCurrent.value = rtAccumB.texture;
+    blurMat.uniforms.tPrevious.value = rtAccumB.texture;
+    blurMat.uniforms.mixAmount.value = 0;
+    renderer.setRenderTarget(null);
+    renderer.clear();
+    renderer.render(blurScene, blurCam);
+
+    var tmp = rtAccumA;
+    rtAccumA = rtAccumB;
+    rtAccumB = tmp;
+  }
+
+  function loop(now) {
+    var dt = (now - lastT) / 1000;
+    lastT = now;
+    if (!isFinite(dt) || dt < 0) dt = 0.016;
+    if (dt > 0.05) dt = 0.05;
+
+    state.time += dt;
+
+    state.speed = computeSpeed();
+    state.distance += state.speed * dt;
+
+    var speedNorm = (state.speed - BASE_SPEED) / (MAX_SPEED - BASE_SPEED);
+    if (speedNorm < 0) speedNorm = 0;
+    if (speedNorm > 1) speedNorm = 1;
+    state.blurAmount = 0.28 + speedNorm * 0.38;
+
+    updatePlayer(dt);
+    updateScoreHud();
+    updateSpeedHud();
+
+    updateCurrentColor();
+    var C = curColor;
+
+    tmpColor.setRGB(C.r * 0.30, C.g * 0.30, C.b * 0.30);
+    roadMat.color.copy(tmpColor);
+
+    tmpColor.setRGB(
+      Math.min(1, C.r * 1.35 + 0.05),
+      Math.min(1, C.g * 1.35 + 0.05),
+      Math.min(1, C.b * 1.35 + 0.05)
+    );
+    edgeL.mat.color.copy(tmpColor);
+    edgeR.mat.color.copy(tmpColor);
+
+    tmpColor.setRGB(
+      Math.min(1, C.r * 0.55 + 0.16),
+      Math.min(1, C.g * 0.55 + 0.16),
+      Math.min(1, C.b * 0.55 + 0.16)
+    );
+    laneLineL.mat.color.copy(tmpColor);
+    laneLineR.mat.color.copy(tmpColor);
+
+    tmpColor.setRGB(
+      Math.min(1, C.r * 1.15 + 0.10),
+      Math.min(1, C.g * 1.15 + 0.10),
+      Math.min(1, C.b * 1.15 + 0.10)
+    );
+    sunSprite.material.color.copy(tmpColor);
+
+    var bgR = C.r * 0.10;
+    var bgG = C.g * 0.10;
+    var bgB = C.b * 0.10;
+    scene.background.setRGB(bgR, bgG, bgB);
+    scene.fog.color.setRGB(bgR, bgG, bgB);
+    renderer.setClearColor(scene.background, 1);
+
+    starsMat.color.setRGB(C.r * 0.9 + 0.3, C.g * 0.9 + 0.3, C.b * 0.9 + 0.3);
+
+    updateRoadGeometry();
+    updateCamera(dt);
+    updateAuroras(dt, C);
+    updateDust(dt, C);
+    updateRings(dt, C);
+    updateSparks(dt, C);
+    updateMusic(dt);
+
+    state.ringTimer -= dt;
+    if (state.ringTimer <= 0) {
+      spawnRing();
+      state.ringTimer = 1.6 + Math.random() * 1.2;
+    }
+    state.sparkTimer -= dt;
+    if (state.sparkTimer <= 0) {
+      trySpawnSpark();
+      state.sparkTimer = 0.15 + Math.random() * 0.35;
+    }
+
+    renderFrame();
+    requestAnimationFrame(loop);
+  }
+
+  updateRoadGeometry();
+  updateCurrentColor();
+
+  // прогрев аккумулятора
+  renderer.setRenderTarget(rtScene);
+  renderer.clear();
+  renderer.render(scene, camera);
+
+  blurMat.uniforms.tCurrent.value = rtScene.texture;
+  blurMat.uniforms.tPrevious.value = rtScene.texture;
+  blurMat.uniforms.mixAmount.value = 0;
+  renderer.setRenderTarget(rtAccumA);
+  renderer.clear();
+  renderer.render(blurScene, blurCam);
+  renderer.setRenderTarget(null);
+
+  requestAnimationFrame(loop);
+
+  window.addEventListener('resize', function() {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    resizePostFX();
+  });
+})();
+</script>
 </body>
-
 </html>
